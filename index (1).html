@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Ubicador de Alfombras</title>
+<style>
+/* Layout: columna única tipo PDA de tienda; la ubicación se muestra como un cartel de lineal */
+:root{--bg:#eef0ec;--surface:#fff;--fg:#17201b;--muted:#59665e;--line:#cfd6cf;--accent:#1f6b47;--on-accent:#fff;--sign:#ffd23f;--on-sign:#17201b;--bad:#a3261b;
+--f:"Barlow",system-ui,sans-serif;--fd:"Barlow Condensed","Arial Narrow",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111613;--surface:#1a211d;--fg:#e9eee9;--muted:#9daba2;--line:#313c35;--accent:#5cc491;--on-accent:#0c1a12;--bad:#ff8a7d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111613;--surface:#1a211d;--fg:#e9eee9;--muted:#9daba2;--line:#313c35;--accent:#5cc491;--on-accent:#0c1a12;--bad:#ff8a7d;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--f)}
+main{max-width:720px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1{font:700 30px/1 var(--fd);margin:0;text-transform:uppercase;letter-spacing:.02em}
+h2{font:700 21px/1.1 var(--fd);margin:8px 0 0;text-transform:uppercase;letter-spacing:.03em}
+p{margin:0}.muted{color:var(--muted);font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:2px;border-bottom:3px solid var(--fg)}
+nav a{flex:1 0 auto;text-align:center;padding:10px 5px;text-decoration:none;color:var(--fg);font:600 clamp(13px,3.6vw,17px) var(--fd);text-transform:uppercase;border-radius:4px 4px 0 0}
+nav a[aria-current]{background:var(--fg);color:var(--bg)}
+section,form,.list{display:flex;flex-direction:column;gap:10px;min-width:0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:11px;width:100%;box-sizing:border-box;min-width:0}
+label{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:3px;min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,.btn{font:600 16px var(--f);border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);border-radius:6px;padding:11px 16px;cursor:pointer;text-align:center}
+button.ghost{background:transparent;color:var(--accent)}
+button.small{padding:5px 10px;font-size:14px}
+button.del{background:transparent;border-color:var(--line);color:var(--bad)}
+:focus-visible{outline:3px solid var(--sign);outline-offset:2px}
+.scan{font:700 26px var(--fd);text-transform:uppercase;padding:26px;display:block;background:var(--accent);color:var(--on-accent);border-radius:8px;text-align:center;cursor:pointer;position:relative}
+.scan input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.sign{background:var(--sign);color:var(--on-sign);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:4px}
+.sign .code{font:700 clamp(44px,15vw,82px)/1 var(--fd);overflow-wrap:anywhere}
+.row{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row .info{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.tag{font:700 19px var(--fd);background:var(--sign);color:var(--on-sign);padding:2px 9px;border-radius:4px;text-decoration:none}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+details{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+summary{cursor:pointer;font-weight:600}details>*+*{margin-top:10px}
+#msg{min-height:1.2em;font-weight:600}#msg.err{color:var(--bad)}
+#labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+#labels label{background:#fff;color:#111;border:1px solid var(--line);border-radius:6px;padding:8px;align-items:center;text-align:center;overflow-wrap:anywhere}
+#labels canvas{width:100%;max-width:130px;height:auto}#labels input{width:20px;height:20px}
+.brand{display:flex;gap:14px;align-items:center}#logo{height:84px;max-width:45%;object-fit:contain;background:#fff;padding:4px 8px;border-radius:6px}
+#logoset{margin-top:10px}
+.loc{background:var(--surface);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.loc>header{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--sign);color:var(--on-sign)}
+.loc>header strong{font:700 24px var(--fd)}.loc ul{list-style:none;margin:0;padding:0}
+.loc li{padding:8px 12px;border-top:1px solid var(--line);overflow-wrap:anywhere}.loc li.none{color:var(--muted)}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap">
+</head><body>
+<main id="gate" hidden><div class="brand"><img id="glogo" src="logo.png" alt="Leroy Merlin" style="height:84px;max-width:45%;object-fit:contain;background:#fff;padding:4px 8px;border-radius:6px"><h1>Ubicador de alfombras</h1></div>
+<form id="gform"><label>Correo<input id="gemail" type="email" autocomplete="username" required></label><label>Contraseña<input id="gpass" type="password" autocomplete="current-password" required></label><button>Entrar</button><p id="gmsg" class="muted" role="status"></p></form></main>
+<main id="app" hidden>
+<header><div class="brand"><img id="logo" src="logo.png" alt="Leroy Merlin"><div><h1>Ubicador de alfombras</h1><p class="muted" id="status">Conectando con los datos…</p></div></div><button id="logout" type="button" class="ghost small">Salir</button></header>
+<nav><a href="#buscar">Escanear</a><a href="#mapa">Mapa</a><a href="#productos">Productos</a><a href="#ubicaciones">Ubicaciones</a><a href="#etiquetas">Etiquetas</a></nav>
+<p id="msg" role="status"></p>
+
+<section id="v-buscar">
+  <label class="scan">Escanear código<input type="file" accept="image/*" capture="environment" id="photo"></label>
+  <p class="muted">Haz una foto al QR o al código de barras, de cerca y con el código entero.</p>
+  <form id="search"><input id="q" placeholder="O escribe referencia, EAN, nombre o ubicación" autocomplete="off"><button class="ghost">Buscar</button></form>
+  <div class="list" id="result"></div>
+</section>
+
+<section id="v-mapa" hidden>
+  <h2 id="mcount">Ubicaciones y modelos</h2><input id="mfilter" placeholder="Filtrar por ubicación, modelo o referencia">
+  <div class="list" id="mlist"></div>
+</section>
+
+<section id="v-productos" hidden>
+  <form id="pform"><h2 id="ptitle">Añadir producto</h2>
+    <div class="two"><label>Referencia *<input id="ref" required></label><label>Código de barras (EAN)<input id="ean" inputmode="numeric"></label></div>
+    <label>Nombre *<input id="nombre" required></label>
+    <div class="two"><label>Medida<input id="medida" placeholder="160x230"></label><label>Ubicación *<select id="ubi" required></select></label></div>
+    <div class="acts"><button>Guardar producto</button><button type="button" class="ghost" id="pclear">Limpiar</button></div>
+  </form>
+  <details><summary>Pegar muchos productos desde Excel</summary>
+    <p class="muted">Una línea por producto, columnas en este orden: referencia, nombre, medida, EAN, ubicación. Las ubicaciones nuevas se crean solas.</p>
+    <textarea id="bulk" rows="5"></textarea><button type="button" id="bulkgo">Importar</button>
+  </details>
+  <h2 id="pcount">Productos</h2><input id="pfilter" placeholder="Filtrar la lista">
+  <div class="list" id="plist"></div>
+</section>
+
+<section id="v-ubicaciones" hidden>
+  <form id="uform"><h2>Crear ubicaciones</h2>
+    <div class="two"><label>Pasillo *<input id="pas" required placeholder="12"></label><label>Módulos (cuántos)<input id="mods" type="number" min="1" max="40" value="1"></label></div>
+    <div class="two"><label>Niveles por módulo<input id="nivs" type="number" min="1" max="10" value="1"></label><label>Nota<input id="nota" placeholder="Lineal, góndola, almacén…"></label></div>
+    <p class="muted">Pasillo 12 con 2 módulos y 3 niveles crea desde P12-M1-N1 hasta P12-M2-N3.</p>
+    <button>Crear ubicaciones</button>
+  </form>
+  <h2 id="ucount">Ubicaciones</h2><div class="list" id="ulist"></div>
+</section>
+
+<section id="v-etiquetas" hidden>
+  <label>Etiquetas de<select id="ltype"><option value="u">Ubicaciones</option><option value="p">Productos</option></select></label>
+  <div class="acts"><button id="lsave">Descargar hoja para imprimir</button><button class="ghost" id="lall">Marcar o desmarcar todas</button></div>
+  <p class="muted">Se descarga una imagen. Imprímela desde el móvil o el ordenador.</p>
+  <div id="labels"></div>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
+const BASE="https://scano557-byte.github.io/alfombras/";
+const $=id=>document.getElementById(id);
+let rol=null,assets=null,db=null,dl=null,prods=[],ubis=[],query="",editing=null;
+const norm=s=>String(s||"").trim().toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,80);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(x,c,f)=>{const b=el("button",c,x);b.type="button";b.onclick=f;return b};
+const say=(t,err)=>{$("msg").textContent=t;$("msg").className=err?"err":""};
+async function write(fn,ok){if(!db){say("No hay conexión con los datos. Abre la página con tu sesión iniciada.",true);return false}
+  try{await fn();if(ok)say(ok);return true}catch(e){say("No se ha podido guardar. Comprueba que tienes permiso para editar y vuelve a intentarlo.",true);return false}}
+const pdoc=r=>db.collection("productos").doc(norm(r));
+const udoc=c=>db.collection("ubicaciones").doc(norm(c));
+
+function confirmBtn(fn){const b=btn("Borrar","small del",()=>{if(b.dataset.y){fn()}else{b.dataset.y=1;b.textContent="¿Seguro?";setTimeout(()=>{delete b.dataset.y;b.textContent="Borrar"},3000)}});return b}
+function prodRow(p,actions){const r=el("div","row"),i=el("div","info");
+  i.append(el("strong",null,p.nombre),el("div","muted",["Ref. "+p.ref,p.medida,p.ean&&"EAN "+p.ean,p.ejemplo&&"EJEMPLO"].filter(Boolean).join(" · ")));
+  const t=el("a","tag",p.ubicacion||"Sin ubicación");t.href="#buscar";t.onclick=()=>find(p.ubicacion);
+  r.append(i,t);if(actions){const a=el("div","acts");a.append(btn("Editar","small ghost",()=>edit(p)),confirmBtn(()=>write(()=>pdoc(p.ref).delete(),"Producto borrado")));r.append(a)}return r}
+function edit(p){if(rol!=="editor")return;editing=p.ref;$("ref").value=p.ref;$("nombre").value=p.nombre;$("medida").value=p.medida||"";$("ean").value=p.ean||"";$("ubi").value=p.ubicacion||"";$("ptitle").textContent="Editar producto";location.hash="productos";$("pform").scrollIntoView()}
+function clearForm(){editing=null;$("pform").reset();$("ptitle").textContent="Añadir producto"}
+
+function showResult(){const box=$("result");box.textContent="";if(!query)return;
+  const k=norm(query),low=query.trim().toLowerCase();
+  const exact=prods.filter(p=>norm(p.ref)===k||(p.ean&&p.ean===query.trim()));
+  const u=ubis.find(u=>norm(u.code)===k);
+  if(exact.length){for(const p of exact){const s=el("div","sign");s.append(el("span",null,"Va en"),el("span","code",p.ubicacion||"Sin ubicación"),el("strong",null,p.nombre),el("span",null,["Ref. "+p.ref,p.medida,(ubis.find(x=>x.code===p.ubicacion)||{}).nota].filter(Boolean).join(" · ")));box.append(s,btn("Cambiar ubicación","ghost",()=>edit(p)))}return}
+  if(u){const s=el("div","sign"),here=prods.filter(p=>p.ubicacion===u.code);s.append(el("span",null,"Ubicación"),el("span","code",u.code),el("span",null,[u.nota,here.length+" productos"].filter(Boolean).join(" · ")));box.append(s,...here.map(p=>prodRow(p)));return}
+  const m=prods.filter(p=>(p.nombre+" "+p.ref+" "+(p.medida||"")).toLowerCase().includes(low));
+  if(m.length){box.append(...m.slice(0,50).map(p=>prodRow(p)));return}
+  box.append(el("p",null,"No hay nada registrado con «"+query+"»."),btn("Dar de alta este código","ghost",()=>{clearForm();const v=query.trim();if(/^\d{12,14}$/.test(v))$("ean").value=v;else $("ref").value=v;location.hash="productos"}))}
+function find(v){query=v||"";$("q").value=query;say("");showResult()}
+function fromCode(t){const m=t.match(/#(ref|ubi)-([A-Za-z0-9-]+)\s*$/);find(m?m[2]:t)}
+
+const sortU=(a,b)=>a.code.localeCompare(b.code,"es",{numeric:true});
+function render(){
+  const sel=$("ubi"),v=sel.value;sel.textContent="";sel.append(new Option("Elige…",""),...ubis.map(u=>new Option(u.code,u.code)));sel.value=v;
+  const f=$("pfilter").value.toLowerCase(),list=prods.filter(p=>(p.nombre+p.ref+p.ubicacion+(p.ean||"")).toLowerCase().includes(f));
+  $("pcount").textContent="Productos ("+prods.length+")";
+  $("plist").replaceChildren(...(list.length?list.map(p=>prodRow(p,true)):[el("p","muted",prods.length?"Ningún producto coincide.":"Aún no hay productos. Crea una ubicación y añade el primero.")]));
+  $("ucount").textContent="Ubicaciones ("+ubis.length+")";
+  $("ulist").replaceChildren(...(ubis.length?ubis.map(u=>{const n=prods.filter(p=>p.ubicacion===u.code).length,r=el("div","row"),i=el("div","info");const t=el("a","tag",u.code);t.href="#buscar";t.onclick=()=>find(u.code);
+    i.append(t,el("div","muted",[u.nota,n+" productos",u.ejemplo&&"EJEMPLO"].filter(Boolean).join(" · ")));r.append(i,confirmBtn(()=>n?say("Esa ubicación tiene productos. Muévelos antes de borrarla.",true):write(()=>udoc(u.code).delete(),"Ubicación borrada")));return r}):[el("p","muted","Aún no hay ubicaciones. Créalas arriba.")]));
+  if(prods.concat(ubis).some(x=>x.ejemplo)){$("ulist").prepend(btn("Borrar todos los ejemplos","del",async()=>{for(const p of prods.filter(p=>p.ejemplo))if(!await write(()=>pdoc(p.ref).delete()))return;for(const u of ubis.filter(u=>u.ejemplo&&!prods.some(p=>!p.ejemplo&&p.ubicacion===u.code)))if(!await write(()=>udoc(u.code).delete()))return;say("Ejemplos borrados")}))}
+  showResult();mapa();if(!$("v-etiquetas").hidden)labels()}
+function mapa(){const f=$("mfilter").value.trim().toLowerCase(),match=p=>(p.nombre+" "+p.ref+" "+(p.medida||"")).toLowerCase().includes(f);
+  const groups=ubis.map(u=>({code:u.code,nota:u.nota,items:prods.filter(p=>p.ubicacion===u.code)})),orph=prods.filter(p=>!ubis.some(u=>u.code===p.ubicacion));
+  if(orph.length)groups.push({code:"Sin ubicación",nota:"",items:orph});
+  const out=groups.map(g=>({...g,show:!f||g.code.toLowerCase().includes(f)?g.items:g.items.filter(match)})).filter(g=>!f||g.show.length||g.code.toLowerCase().includes(f));
+  $("mcount").textContent="Ubicaciones y modelos ("+ubis.length+" ubicaciones, "+prods.length+" modelos)";
+  $("mlist").replaceChildren(...(out.length?out.map(g=>{const d=el("div","loc"),h=el("header"),ul=el("ul");h.append(el("strong",null,g.code),el("span",null,[g.nota,g.items.length+" modelos"].filter(Boolean).join(" · ")));
+    if(g.show.length)for(const p of g.show){const li=el("li");li.append(el("strong",null,p.nombre),el("div","muted",["Ref. "+p.ref,p.medida,p.ean&&"EAN "+p.ean].filter(Boolean).join(" · ")));ul.append(li)}else ul.append(el("li","none","Vacía"));d.append(h,ul);return d}):[el("p","muted",ubis.length||prods.length?"Nada coincide con el filtro.":"Aún no hay ubicaciones ni modelos.")]))}
+$("mfilter").oninput=mapa;
+
+function drawLabel(it){const c=document.createElement("canvas");c.width=400;c.height=500;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,400,500);
+  const q=qrcode(0,"M");q.addData(BASE+"#"+it.hash);q.make();const n=q.getModuleCount(),s=Math.floor(340/n),o=(400-s*n)/2;x.fillStyle="#000";
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(o+k*s,o+r*s,s,s);
+  x.textAlign="center";x.font="bold 46px sans-serif";x.fillText(it.big,200,425,380);x.font="24px sans-serif";x.fillText(it.small,200,468,380);
+  x.strokeStyle="#999";x.strokeRect(0,0,400,500);return c}
+let off=new Set(),shown=[];
+function labels(){const t=$("ltype").value;shown=t==="u"?ubis.map(u=>({hash:"ubi-"+norm(u.code),big:u.code,small:u.nota||"Ubicación"})):prods.map(p=>({hash:"ref-"+norm(p.ref),big:p.ubicacion||"-",small:p.ref+" · "+p.nombre}));
+  $("labels").replaceChildren(...(shown.length?shown.map(it=>{const l=el("label"),c=drawLabel(it),k=el("input");k.type="checkbox";k.id="l-"+it.hash;k.checked=!off.has(it.hash);k.onchange=()=>k.checked?off.delete(it.hash):off.add(it.hash);l.append(c,k);return l}):[el("p","muted","No hay nada para etiquetar todavía.")]))}
+$("ltype").onchange=labels;
+$("lall").onclick=()=>{const all=shown.every(i=>!off.has(i.hash));shown.forEach(i=>all?off.add(i.hash):off.delete(i.hash));labels()};
+$("lsave").onclick=()=>{const s=shown.filter(i=>!off.has(i.hash));if(!s.length)return say("Marca al menos una etiqueta.",true);if(!dl)return say("Las descargas no están disponibles en esta vista.",true);
+  if(s.length>48)return say("Marca como máximo 48 etiquetas por hoja.",true);
+  const c=document.createElement("canvas");c.width=1600;c.height=500*Math.ceil(s.length/4);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+  s.forEach((it,i)=>x.drawImage(drawLabel(it),i%4*400,Math.floor(i/4)*500));
+  c.toBlob(async b=>{try{await dl.save({filename:"etiquetas-alfombras.png",data:b});say("Hoja descargada")}catch(e){say("No se ha descargado la hoja.",true)}})};
+
+async function decode(file){const img=await createImageBitmap(file);
+  if("BarcodeDetector" in window){try{const r=await new BarcodeDetector().detect(img);if(r.length)return r[0].rawValue}catch(e){}}
+  const hints=new Map([[ZXing.DecodeHintType.TRY_HARDER,true]]);
+  for(const max of [1200,800,2000,500])for(const rot of [0,1]){const k=Math.min(1,max/Math.max(img.width,img.height)),w=Math.round(img.width*k),h=Math.round(img.height*k),c=document.createElement("canvas");c.width=rot?h:w;c.height=rot?w:h;const x=c.getContext("2d");if(rot){x.translate(h,0);x.rotate(Math.PI/2)}x.drawImage(img,0,0,w,h);
+    try{const rd=new ZXing.MultiFormatReader();return rd.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c))),hints).getText()}catch(e){}}
+  return null}
+$("photo").onchange=async e=>{const f=e.target.files[0];if(!f)return;say("Leyendo el código…");let t=null;try{t=await decode(f)}catch(x){}e.target.value="";if(t){say("");fromCode(t)}else say("No se ha leído ningún código. Repite la foto más cerca y sin reflejos, o escribe la referencia.",true)};
+$("search").onsubmit=e=>{e.preventDefault();fromCode($("q").value);$("q").select()};
+$("pclear").onclick=clearForm;$("pfilter").oninput=render;
+$("pform").onsubmit=async e=>{e.preventDefault();const ref=$("ref").value.trim();if(!norm(ref))return say("La referencia necesita letras o números.",true);
+  if(prods.some(p=>norm(p.ref)===norm(ref)&&p.ref!==editing))return say("Esa referencia ya existe. Usa Editar en la lista.",true);
+  const old=editing;if(await write(async()=>{await pdoc(ref).set({ref,nombre:$("nombre").value.trim(),medida:$("medida").value.trim(),ean:$("ean").value.trim(),ubicacion:$("ubi").value});if(old&&norm(old)!==norm(ref))await pdoc(old).delete()},"Producto guardado"))clearForm()};
+$("uform").onsubmit=async e=>{e.preventDefault();const p=norm($("pas").value),m=Math.min(40,+$("mods").value||1),n=Math.min(10,+$("nivs").value||1),nota=$("nota").value.trim();if(!p)return;let c=0;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){const code="P"+p.replace(/^P(?=\d)/,"")+"-M"+i+"-N"+j;if(ubis.some(u=>u.code===code))continue;if(!await write(()=>udoc(code).set({code,nota})))return;c++}
+  say(c?c+" ubicaciones creadas":"Esas ubicaciones ya existían")};
+$("bulkgo").onclick=async()=>{const lines=$("bulk").value.split("\n").filter(l=>l.trim());let ok=0,bad=[];const made=new Set(ubis.map(u=>u.code));
+  for(const l of lines){const [ref,nombre,medida,ean,u]=l.split(l.includes("\t")?"\t":";").map(s=>(s||"").trim());const code=norm(u);
+    if(!norm(ref)||!nombre||!code){bad.push(l);continue}say("Importando "+(ok+1)+" de "+lines.length+"…");
+    if(!made.has(code)){if(!await write(()=>udoc(code).set({code,nota:""})))return;made.add(code)}
+    if(!await write(()=>pdoc(ref).set({ref,nombre,medida,ean,ubicacion:code})))return;ok++}
+  $("bulk").value=bad.join("\n");say(ok+" productos importados"+(bad.length?". "+bad.length+" líneas incompletas siguen en el cuadro.":""),bad.length>0)};
+
+function route(){const h=location.hash.slice(1),m=h.match(/^(ref|ubi)-(.+)$/),v=(rol==="editor"?["mapa","productos","ubicaciones","etiquetas"]:["mapa"]).includes(h)?h:"buscar";
+  for(const n of ["buscar","mapa","productos","ubicaciones","etiquetas"])$("v-"+n).hidden=n!==v;
+  document.querySelectorAll("nav a").forEach(a=>a.hash==="#"+v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  if(m)find(m[2]);if(v==="etiquetas")labels()}
+addEventListener("hashchange",route);route();render();
+const firebaseConfig={
+  apiKey:"AIzaSyBa3aFljDalV1PMxKWkxQhn5_eOxuVouQg",
+  authDomain:"alfombras-leroy.firebaseapp.com",
+  projectId:"alfombras-leroy",
+  appId:"1:948141704062:web:4e9ac4b8f142919bfba92f"
+};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(),fs=firebase.firestore();
+let unsubs=[];
+dl={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement("a");a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}};
+function stop(){unsubs.forEach(f=>f());unsubs=[];db=null;prods=[];ubis=[];rol=null}
+function start(){db=fs;const err=()=>$("status").textContent="No se han podido cargar los datos.";
+  unsubs.push(fs.collection("ubicaciones").limit(1000).onSnapshot(s=>{ubis=s.docs.map(d=>d.data()).sort(sortU);$("status").textContent="Escanea y mira dónde va cada alfombra.";render()},err));
+  unsubs.push(fs.collection("productos").limit(1000).onSnapshot(s=>{prods=s.docs.map(d=>d.data()).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));render()},err))}
+function applyRole(){document.querySelectorAll("nav a").forEach(a=>{a.hidden=["#productos","#ubicaciones","#etiquetas"].includes(a.hash)&&rol!=="editor"});route()}
+$("gform").onsubmit=async e=>{e.preventDefault();$("gmsg").textContent="";try{await auth.signInWithEmailAndPassword($("gemail").value.trim(),$("gpass").value)}catch(x){$("gmsg").textContent="Correo o contraseña incorrectos."}};
+$("logout").onclick=()=>auth.signOut();
+auth.onAuthStateChanged(async user=>{
+  if(!user){stop();$("gate").hidden=false;$("app").hidden=true;return}
+  let r=null;try{const d=await fs.collection("usuarios").doc(user.email.toLowerCase()).get();r=d.exists?d.data().rol:null}catch(x){}
+  if(r!=="editor"&&r!=="lector"){await auth.signOut();$("gmsg").textContent="Tu usuario no tiene permiso. Pide acceso al responsable.";return}
+  rol=r;$("gate").hidden=true;$("app").hidden=false;applyRole();start()});
+</script>
+</body></html>
