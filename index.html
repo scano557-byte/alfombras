@@ -216,10 +216,10 @@ $("mfilter").oninput=mapa;
 function drawLabel(it){const c=document.createElement("canvas");c.width=400;c.height=500;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,400,500);
   const q=qrcode(0,"M");q.addData(BASE+"#"+it.hash);q.make();const n=q.getModuleCount(),s=Math.floor(340/n),o=(400-s*n)/2;x.fillStyle="#000";
   for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(o+k*s,o+r*s,s,s);
-  x.textAlign="center";x.font="bold 46px sans-serif";x.fillText(it.big,200,425,380);x.font="24px sans-serif";x.fillText(it.small,200,468,380);
+  x.textAlign="center";if(it.small2){x.font="bold 46px sans-serif";x.fillText(it.big,200,412,380);x.font="24px sans-serif";x.fillText(it.small,200,447,380);x.fillText(it.small2,200,479,380)}else{x.font="bold 46px sans-serif";x.fillText(it.big,200,425,380);x.font="24px sans-serif";x.fillText(it.small,200,468,380)}
   x.strokeStyle="#999";x.strokeRect(0,0,400,500);return c}
 let off=new Set(),shown=[];
-function labels(){const t=$("ltype").value;shown=t==="u"?ubis.map(u=>({hash:"ubi-"+norm(u.code),big:u.code,small:u.nota||"Ubicación"})):prods.map(p=>({hash:"ref-"+norm(p.ref),big:p.ubicacion||"-",small:p.ref+" · "+p.nombre}));
+function labels(){const t=$("ltype").value;shown=t==="u"?ubis.map(u=>({hash:"ubi-"+norm(u.code),big:u.nota||u.code,small:u.nota?"Ubicación "+u.code:"Ubicación"})):prods.map(p=>{const loc=ubis.find(x=>x.code===p.ubicacion);return {hash:"ref-"+norm(p.ref),big:(loc&&loc.nota)||p.ubicacion||"-",small:p.ref+" · "+p.nombre,small2:loc&&loc.nota&&p.ubicacion?"Ubicación "+p.ubicacion:""}});
   $("labels").replaceChildren(...(shown.length?shown.map(it=>{const l=el("label"),c=drawLabel(it),k=el("input");k.type="checkbox";k.id="l-"+it.hash;k.checked=!off.has(it.hash);k.onchange=()=>k.checked?off.delete(it.hash):off.add(it.hash);l.append(c,k);return l}):[el("p","muted","No hay nada para etiquetar todavía.")]))}
 $("ltype").onchange=labels;
 $("lall").onclick=()=>{const all=shown.every(i=>!off.has(i.hash));shown.forEach(i=>all?off.add(i.hash):off.delete(i.hash));labels()};
