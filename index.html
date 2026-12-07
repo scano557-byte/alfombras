@@ -31,7 +31,7 @@ button.del{background:transparent;border-color:var(--line);color:var(--bad)}
 .sign .code{font:700 clamp(44px,15vw,82px)/1 var(--fd);overflow-wrap:anywhere}
 .row{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .row .info{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
-.tag{font:700 19px var(--fd);background:var(--sign);color:var(--on-sign);padding:2px 9px;border-radius:4px;text-decoration:none}
+.tag{display:inline-flex;flex-direction:column;align-items:flex-start;font:700 19px/1.15 var(--fd);background:var(--sign);color:var(--on-sign);padding:3px 9px;border-radius:4px;text-decoration:none}.tag .ts{font:600 13px var(--f);letter-spacing:.02em;opacity:.85}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 details{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
 summary{cursor:pointer;font-weight:600}details>*+*{margin-top:10px}
@@ -163,9 +163,10 @@ const pdoc=r=>db.collection("productos").doc(norm(r));
 const udoc=c=>db.collection("ubicaciones").doc(norm(c));
 
 function confirmBtn(fn){const b=btn("Borrar","small del",()=>{if(b.dataset.y){fn()}else{b.dataset.y=1;b.textContent="¿Seguro?";setTimeout(()=>{delete b.dataset.y;b.textContent="Borrar"},3000)}});return b}
+function ubiChip(c){const u=ubis.find(x=>x.code===c),t=el("a","tag",(u&&u.nota)||c||"Sin ubicación");t.href="#buscar";t.onclick=()=>find(c);if(u&&u.nota&&c)t.append(el("span","ts",c));return t}
 function prodRow(p,actions){const r=el("div","row"),i=el("div","info");
   i.append(el("strong",null,p.nombre),el("div","muted",["Ref. "+p.ref,p.medida,uds(p),p.ean&&"EAN "+p.ean,p.ejemplo&&"EJEMPLO"].filter(Boolean).join(" · ")));
-  const t=el("a","tag",p.ubicacion||"Sin ubicación");t.href="#buscar";t.onclick=()=>find(p.ubicacion);
+  const t=ubiChip(p.ubicacion);
   r.append(i,t);if(actions){const a=el("div","acts");a.append(btn("Editar","small ghost",()=>edit(p)),confirmBtn(()=>write(()=>pdoc(p.ref).delete(),"Producto borrado")));r.append(a)}return r}
 function edit(p){if(rol!=="editor")return;editing=p.ref;$("ref").value=p.ref;$("nombre").value=p.nombre;$("medida").value=p.medida||"";$("ean").value=p.ean||"";$("uds").value=Number.isFinite(p.unidades)?p.unidades:0;$("ubi").value=p.ubicacion||"";$("ptitle").textContent="Editar producto";location.hash="productos";$("pform").scrollIntoView()}
 function clearForm(){editing=null;$("pform").reset();$("ptitle").textContent="Añadir producto"}
@@ -200,8 +201,8 @@ function render(){
   $("pcount").textContent="Productos ("+prods.length+")";
   $("plist").replaceChildren(...(list.length?list.map(p=>prodRow(p,true)):[el("p","muted",prods.length?"Ningún producto coincide.":"Aún no hay productos. Crea una ubicación y añade el primero.")]));
   $("ucount").textContent="Ubicaciones ("+ubis.length+")";
-  $("ulist").replaceChildren(...(ubis.length?ubis.map(u=>{const n=prods.filter(p=>p.ubicacion===u.code).length,r=el("div","row"),i=el("div","info");const t=el("a","tag",u.code);t.href="#buscar";t.onclick=()=>find(u.code);
-    i.append(t,el("div","muted",[u.nota,n+" productos",u.ejemplo&&"EJEMPLO"].filter(Boolean).join(" · ")));r.append(i,confirmBtn(()=>n?say("Esa ubicación tiene productos. Muévelos antes de borrarla.",true):write(()=>udoc(u.code).delete(),"Ubicación borrada")));return r}):[el("p","muted","Aún no hay ubicaciones. Créalas arriba.")]));
+  $("ulist").replaceChildren(...(ubis.length?ubis.map(u=>{const n=prods.filter(p=>p.ubicacion===u.code).length,r=el("div","row"),i=el("div","info");const t=ubiChip(u.code);
+    i.append(t,el("div","muted",[n+" productos",u.ejemplo&&"EJEMPLO"].filter(Boolean).join(" · ")));r.append(i,confirmBtn(()=>n?say("Esa ubicación tiene productos. Muévelos antes de borrarla.",true):write(()=>udoc(u.code).delete(),"Ubicación borrada")));return r}):[el("p","muted","Aún no hay ubicaciones. Créalas arriba.")]));
   if(prods.concat(ubis).some(x=>x.ejemplo)){$("ulist").prepend(btn("Borrar todos los ejemplos","del",async()=>{for(const p of prods.filter(p=>p.ejemplo))if(!await write(()=>pdoc(p.ref).delete()))return;for(const u of ubis.filter(u=>u.ejemplo&&!prods.some(p=>!p.ejemplo&&p.ubicacion===u.code)))if(!await write(()=>udoc(u.code).delete()))return;say("Ejemplos borrados")}))}
   showResult();mapa();invRender();if(!$("v-etiquetas").hidden)labels()}
 function mapa(){const f=$("mfilter").value.trim().toLowerCase(),match=p=>(p.nombre+" "+p.ref+" "+(p.medida||"")).toLowerCase().includes(f);
@@ -274,7 +275,7 @@ function invRender(){
   $("invList").replaceChildren(...(inv.length?inv.map(it=>{
     const p=invProd(it.c),r=el("div","inv-item"),info=el("div","icode");
     info.textContent=it.c;
-    info.append(el("div","muted",p?[p.nombre,p.ubicacion].filter(Boolean).join(" · "):"No registrado"));
+    info.append(el("div","muted",p?[p.nombre,(ubis.find(x=>x.code===p.ubicacion)||{}).nota,p.ubicacion].filter(Boolean).join(" · "):"No registrado"));
     r.append(info,
       btn("−","small ghost",()=>{if(it.u>1)it.u-=1;else inv=inv.filter(x=>x!==it);invSave();invRender()}),
       el("span","n",String(it.u)),
